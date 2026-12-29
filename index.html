@@ -791,11 +791,13 @@ function pintar(){
   $('fEval').style.display=E.length>1?'':'none'; $('fOrden').style.display=g?'':'none'; $('fEstado').style.display=S.tab==='COB'?'none':'';
   const quien=USUARIO?'No tienes permiso para registrar en esta área':'Identifícate para registrar';
   ['btnEvaluar','btnColab','btnHab'].forEach(b=>{ $(b).disabled=!puede(); $(b).title=puede()?'':quien; });
-  if(!m.grupos.length||!m.personas.length){ $('kpis').innerHTML=''; $('cuerpo').innerHTML=vacia(areaN); return; }
+  const falta=!m.habilidades.some(h=>h.activo)||!m.personas.length; $('pestanas').style.display=falta?'none':''; if(falta){ $('fOrden').style.display=$('fEval').style.display='none'; $('fEstado').style.display=''; $('btnEvaluar').disabled=true; $('btnEvaluar').title='Primero define las habilidades del área'; $('kpis').innerHTML=''; $('cuerpo').innerHTML=porDefinir(areaN); return; }
   kpis(); if(g) matriz(g); else if(S.tab==='COB') verCob(); else verHis();
 }
-function vacia(n){ const f=[]; if(!S.m.grupos.length) f.push('sus habilidades'); if(!S.m.personas.length) f.push('sus colaboradores');
-  return '<div class="panel"><span class="tira volumen"></span><div class="vacio"><b>'+esc(n)+' aún no tiene matriz</b>Falta definir '+f.join(' y ')+'.<br>'+(puede()?(S.m.grupos.length?'':'<button class="btn primary" type="button" onclick="abrirHab()">🛠 Definir habilidades</button>')+(S.m.personas.length?'':'<button class="btn" type="button" onclick="abrirColab()">👥 Agregar colaboradores</button>'):'')+'</div></div>'; }
+function gente(){ const L=visibles().slice().sort((a,b)=>a.completo.localeCompare(b.completo,'es')); return L.length?'<div class="tscroll"><table class="lista"><thead><tr><th>Colaborador</th><th>Ocupación</th><th>Estado</th></tr></thead><tbody>'+L.map(p=>'<tr><td><b>'+esc(p.nombre)+'</b></td><td>'+esc(p.ocupacion||'—')+'</td><td><span class="pill '+(p.estado==='ACTIVO'?'p-ok">Activo':'p-mal">Renunció')+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="vacio">No hay colaboradores con ese estado.</div>'; }
+function porDefinir(n){ const P=S.m.personas, A=P.filter(p=>p.estado==='ACTIVO').length;
+  if(!P.length) return '<div class="panel"><span class="tira volumen"></span><div class="vacio"><b>'+esc(n)+' no tiene colaboradores en el padrón</b></div></div>';
+  return '<div class="panel"><span class="tira volumen"></span><div class="cabP"><div><div class="pt">Personal de '+esc(n)+'</div><div class="ph">'+A+(A===1?' colaborador activo':' colaboradores activos')+'. Falta definir las habilidades del área para poder evaluarlos.</div></div>'+(puede()?'<button class="btn primary fHab" type="button" onclick="abrirHab()">🛠 Definir habilidades</button>':'')+'</div>'+gente()+'</div>'; }
 function kpis(){
   const P=S.m.personas, A=P.filter(p=>p.estado==='ACTIVO'), R=P.length-A.length, ev=A.filter(p=>evaluado(p.codigo)).length, C=cobertura(), z=C.filter(r=>!r.si.length), u=C.filter(r=>r.si.length===1);
   const k=(c,l,v,s)=>'<div class="kpi '+c+'"><span class="banda"></span><div class="cuerpo"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+esc(s)+'</div></div></div>';
@@ -900,9 +902,9 @@ async function padron(){ if(!S.pad) S.pad=(await api('colaboradores')).colaborad
 async function abrirColab(){
   abrir(cab('Colaboradores de la matriz',(S.ini.areas.find(a=>a.codigo===S.area)||{}).nombre)+'<div id="coC"><div class="vacio">Cargando…</div></div>');
   let P; try{ P=await padron(); }catch(e){ if($('coC')) $('coC').innerHTML='<div class="msg">'+esc(e.message)+'</div>'; return; }
-  const el=new Set(); let ar=S.area, q='';
+  const el=new Set(), dentro=new Set(S.m.personas.map(p=>p.codigo)); let q='', ar=P.some(p=>p.area_cod===S.area&&!dentro.has(p.codigo))?S.area:(S.ini.areas.find(a=>a.codigo!==S.area)||{}).codigo;
   function dib(){ if(!$('coC')) return; const ya=new Set(S.m.personas.map(p=>p.codigo));
-    $('coC').innerHTML='<div class="bloq"><h4>Agregar</h4><div class="dos"><div class="campo"><label for="cA">Área</label><select id="cA">'+S.ini.areas.map(a=>'<option value="'+a.codigo+'"'+(a.codigo===ar?' selected':'')+'>'+esc(a.nombre)+' ('+a.colaboradores+')</option>').join('')+'</select></div><div class="campo"><label for="cQ">Buscar colaborador</label><input type="text" id="cQ" autocomplete="off" value="'+esc(q)+'"></div></div><div class="sel" id="cL"></div><div class="msg" id="cMsg"></div><div class="acciones"><button class="btn primary" type="button" id="cOk" disabled>Agregar</button><button class="btn" type="button" id="cT">Marcar todos los de la lista</button></div></div>'+
+    $('coC').innerHTML='<div class="bloq"><h4>Agregar de otra área o a quien se quitó</h4><div class="dos"><div class="campo"><label for="cA">Área</label><select id="cA">'+S.ini.areas.map(a=>'<option value="'+a.codigo+'"'+(a.codigo===ar?' selected':'')+'>'+esc(a.nombre)+' ('+a.colaboradores+')</option>').join('')+'</select></div><div class="campo"><label for="cQ">Buscar colaborador</label><input type="text" id="cQ" autocomplete="off" value="'+esc(q)+'"></div></div><div class="sel" id="cL"></div><div class="msg" id="cMsg"></div><div class="acciones"><button class="btn primary" type="button" id="cOk" disabled>Agregar</button><button class="btn" type="button" id="cT">Marcar todos los de la lista</button></div></div>'+
       '<div class="bloq"><h4>En la matriz ('+S.m.personas.length+')</h4>'+(S.m.personas.map(p=>'<div class="rengl"><span class="crece"><b>'+esc(p.nombre)+'</b>'+(p.estado==='RENUNCIO'?'<span class="rBad">R</span>':'')+'<br><small style="color:var(--stone)">'+esc(p.ocupacion||'')+'</small></span>'+(p.estado==='ACTIVO'?'<button class="btn chico peligro" type="button" data-re="'+p.codigo+'">Marcar renuncia</button>':'<button class="btn chico" type="button" data-ac="'+p.codigo+'">Volver a activo</button>')+'<button class="btn chico" type="button" data-qu="'+p.codigo+'">Quitar</button></div>').join('')||'Todavía no hay nadie.')+'</div>';
     const n=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const lista=()=>P.filter(p=>!ya.has(p.codigo)&&p.area_cod===ar&&n(p.nombre).includes(n(q)));
@@ -967,7 +969,7 @@ window.LS_XLS={clase:'btn',ancla:()=>$('xlsAncla'),datos:function(){
 
 /* ---------- inicio ---------- */
 async function recargar(){ const a=S.area, m=await api('matriz'); if(a!==S.area) return; S.m=m; S.idx={}; m.notas.forEach(n=>S.idx[n.c+'|'+n.e+'|'+n.h]=n); S.his=null; pintar(); }
-function pintarAreas(){ const A=S.ini.areas, con=A.filter(a=>a.en_matriz), sin=A.filter(a=>!a.en_matriz), o=a=>'<option value="'+a.codigo+'">'+esc(a.nombre)+'</option>'; $('fArea').innerHTML=(con.length?'<optgroup label="Con matriz">'+con.map(o).join('')+'</optgroup>':'')+(sin.length?'<optgroup label="Sin matriz todavía">'+sin.map(o).join('')+'</optgroup>':''); $('fArea').value=S.area; }
+function pintarAreas(){ const A=S.ini.areas, con=A.filter(a=>a.con_habilidades), sin=A.filter(a=>!a.con_habilidades), o=a=>'<option value="'+a.codigo+'">'+esc(a.nombre)+'</option>'; $('fArea').innerHTML=(con.length?'<optgroup label="Con habilidades definidas">'+con.map(o).join('')+'</optgroup>':'')+(sin.length?'<optgroup label="Falta definir habilidades">'+sin.map(o).join('')+'</optgroup>':''); $('fArea').value=S.area; }
 $('fArea').onchange=async e=>{ S.area=e.target.value; S.tab=''; poner(AREA_KEY,S.area); try{ err(''); await recargar(); }catch(x){ err(x.message); } };
 ['fEstado','fEval','fOrden'].forEach(i=>$(i).onchange=()=>S.m&&pintar());
 $('pestanas').onclick=e=>{ const b=e.target.closest('[data-t]'); if(b){ S.tab=b.dataset.t; pintar(); } };
@@ -979,7 +981,7 @@ $('btnEvaluar').onclick=()=>evaluar(); $('btnColab').onclick=abrirColab; $('btnH
     if(!NOMBRE_PORTAL){ const b=$('btnQuien'); b.style.display=''; b.textContent=USUARIO?'👤 '+USUARIO:'Identificarme'; b.onclick=abrirQuien; }
     if(!A.length){ err('Todavía no tienes un área asignada en la matriz de habilidades.'); return; }
     if(S.ini.admin) $('btnEnc').style.display='';
-    const g=leer(AREA_KEY); S.area=(A.find(a=>a.codigo===QS.get('area'))||A.find(a=>a.mia)||A.find(a=>a.codigo===g)||A.find(a=>a.en_matriz)||A[0]).codigo;
+    const g=leer(AREA_KEY); S.area=(A.find(a=>a.codigo===QS.get('area'))||A.find(a=>a.mia)||A.find(a=>a.codigo===g)||A.find(a=>a.con_habilidades)||A[0]).codigo;
     pintarAreas(); await recargar();
   }catch(e){ err(e.message); }
 })();
@@ -2679,7 +2681,7 @@ window.addEventListener('load',iniciar);
 }catch(e){}})();
 </script>
 <!-- ===== fin lives-excel-reporte v1 ===== -->
-<script>window.LS_BOT={pagina:'MHAB-VER',llave:'sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ',botones:{"MHAB-EVA":"#btnEvaluar,.fEv","MHAB-COL":"#btnColab,.fRe,.fAc","MHAB-HAB":"#btnHab","MHAB-ENC":"#btnEnc","MHAB-COB":"#tabCob","MHAB-HIS":"#tabHis","MHAB-ANU":".anular","MHAB-XLS":"#lsXlsBtn"}};</script>
+<script>window.LS_BOT={pagina:'MHAB-VER',llave:'sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ',botones:{"MHAB-EVA":"#btnEvaluar,.fEv","MHAB-COL":"#btnColab,.fRe,.fAc","MHAB-HAB":"#btnHab,.fHab","MHAB-ENC":"#btnEnc","MHAB-COB":"#tabCob","MHAB-HIS":"#tabHis","MHAB-ANU":".anular","MHAB-XLS":"#lsXlsBtn"}};</script>
 <!-- ===== lives-botones v1 · 2026-12-02 · control de botones por persona (bot_api). La pantalla declara window.LS_BOT = {pagina, botones:{CODIGO:selector}}.
      Esconde lo apagado y anota el uso. Si la base no responde, todo se ve. No reemplaza los permisos de guardar. ===== -->
 <script id="lsBotJs">(function(){

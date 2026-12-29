@@ -8,14 +8,15 @@ Las reglas generales de trabajo están en el repo privado `lives-instrucciones` 
 - **Total** = suma de los niveles de un evaluador. **Prom.** = promedio de los totales; sale solo si ya evaluaron todos los evaluadores del grupo. Las habilidades «sabe / no sabe» (Embudos) no suman. «–» cuenta como 0; «·» = sin evaluar.
 - **Cobertura** (solo activos): domina = promedio de sus evaluadores ≥ `NIVEL_DOMINA` (4, criterio propuesto por Claude: 4 = Bueno); en «sabe / no sabe», todos dicen que sabe.
 - **Evaluar:** botón o tocando una celda; fijo arriba (persona, evaluador, fecha), pestañas por grupo, notas precargadas con las últimas. Cada evaluación se guarda completa con fecha; la matriz usa la más reciente de cada evaluador. Se anula con motivo, nunca se borra.
-- **Colaboradores:** se eligen del padrón (de cualquier área); marcar renuncia, volver a activo, quitar. **Habilidades:** evaluadores, grupos y habilidades del área. **Encargados:** solo Christian y SISTEMAS.
+- **Personal automático (Christian, 29/12/2026; `Mh03`):** cada área muestra sola a todo su personal del padrón; solo hay que definir las habilidades. Sin habilidades, la pantalla lista al personal con el botón «Definir habilidades». Función `mh_personas(área)` = padrón del área, menos los quitados, más los agregados de otra área. En Mecánica quedan fuera 4 que no estaban en la matriz de Ingeniería.
+- **Colaboradores (excepciones):** agregar a alguien de otra área, marcar renuncia, volver a activo, quitar. **Habilidades:** evaluadores, grupos y habilidades del área. **Encargados:** solo Christian y SISTEMAS.
 - Franja de título propia (`mhBanda`), se quita al entregar a Sistemas. Excel con `window.LS_XLS`.
 
 ## Base de datos (Supabase lives-datos) — prefijo `mh_`
 Registros `Mh01` (base), `Mh02` (padrón y Mecánica), `BT36` (botones). Tablas cerradas; única puerta `mh_api(p_accion, p)`.
-- `mh_areas` (código = centro de costo), `mh_colaboradores` (código = código de trabajador en MAYÚSCULAS), `mh_integrantes`, `mh_encargados`, `mh_evaluadores` (EVR-), `mh_grupos` (GRH-), `mh_grupo_evaluadores`, `mh_habilidades` (HAB-), `mh_evaluaciones` (EVH-), `mh_notas`, `mh_parametros`, `mh_carga_espera`.
+- `mh_areas` (código = centro de costo), `mh_colaboradores` (código = código de trabajador en MAYÚSCULAS), `mh_integrantes` (solo excepciones: activo sí = agregado, no = quitado), `mh_encargados`, `mh_evaluadores` (EVR-), `mh_grupos` (GRH-), `mh_grupo_evaluadores`, `mh_habilidades` (HAB-), `mh_evaluaciones` (EVH-), `mh_notas`, `mh_parametros`, `mh_carga_espera`.
 - Lectura: `inicio`, `matriz`, `historial`, `colaboradores`. Escritura: `evaluar`, `evaluacion_anular`, `integrante_agregar`, `integrante_quitar`, `colaborador_estado`, `habilidad_guardar`, `grupo_guardar`, `evaluador_guardar`, `encargado_agregar`, `encargado_quitar`.
-- **Padrón:** `carga/cargar_padron.py` lee el Excel «Vacaciones del personal · Todos los trabajadores» (solo código, nombre, centro de costo, ocupación e ingreso) y Claude lo aplica con `mh_cargar_padron(id)`. No borra ni da de baja: dice quiénes ya no vienen, para confirmar con Christian.
+- **Padrón** (entra en «actualiza reportes» desde el 29/12/2026, solo para esta matriz): `carga/cargar_padron.py` lee el Excel «Vacaciones del personal · Todos los trabajadores» (solo código, nombre, centro de costo, ocupación e ingreso) y Claude lo aplica con `mh_cargar_padron(id)`. No borra ni da de baja: dice quiénes ya no vienen, para confirmar con Christian.
 - No comparte tablas con Cambio de estilo (`cest_personas`): marcar una renuncia aquí NO cambia nada allá.
 
 ## Quién puede registrar
