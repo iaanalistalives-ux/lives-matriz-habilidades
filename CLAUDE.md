@@ -11,7 +11,7 @@ Las reglas generales de trabajo están en el repo privado `lives-instrucciones` 
 - **Evaluar:** botón o tocando una celda; fijo arriba (persona, evaluador, fecha), pestañas por grupo, notas precargadas con las últimas. Cada evaluación se guarda completa con fecha; la matriz usa la más reciente de cada evaluador. Se anula con motivo, nunca se borra.
 - **Personal automático (Christian, 29/12/2026; `Mh03`):** cada área muestra sola a todo su personal del padrón; solo hay que definir las habilidades. Sin habilidades, la pantalla lista al personal con el botón «Definir habilidades». Función `mh_personas(área)` = padrón del área, menos los quitados, más los agregados de otra área. Directorio y las gerencias (700, 900 a 903) están ocultas (`mh_areas.activo` = no) por decisión de Christian. En Mecánica quedan fuera 4 que no estaban en la matriz de Ingeniería.
 - **Colaboradores (excepciones):** agregar a alguien de otra área, marcar renuncia, volver a activo, quitar. **Habilidades:** evaluadores, grupos y habilidades del área. **Encargados:** solo Christian y SISTEMAS.
-- Franja de título propia (`mhBanda`), se quita al entregar a Sistemas. Excel con `window.LS_XLS`.
+- Franja de título propia (`mhBanda`; fondo verde igual al de Cambio de estilo desde el 29/12/2026), se quita al entregar a Sistemas. Excel con `window.LS_XLS`.
 
 ## Base de datos (Supabase lives-datos) — prefijo `mh_`
 Registros `Mh01` (base), `Mh02` (padrón y Mecánica), `BT36` (botones). Tablas cerradas; única puerta `mh_api(p_accion, p)`.
